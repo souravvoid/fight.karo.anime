@@ -19,6 +19,7 @@ export function FighterPortrait({ def, size = 96, dim = false }: Props) {
       height={size}
       role="img"
       aria-label={`${def.name} portrait`}
+      data-accessory={def.accessory}
       style={{ opacity: dim ? 0.4 : 1, display: "block" }}
     >
       <defs>
@@ -109,6 +110,15 @@ export function FighterPortrait({ def, size = 96, dim = false }: Props) {
           <circle cx="57" cy="36.5" r="2" fill="#ffffff" opacity="0.65" />
         </>
       )}
+      {def.accessory === "trisword" && (
+        <>
+          <rect x="70" y="30" width="2" height="26" rx="1" fill={c.accent} />
+          <rect x="74" y="28" width="2" height="28" rx="1" fill={c.accent} opacity="0.85" />
+          <rect x="66" y="32" width="2" height="24" rx="1" fill={c.accent} opacity="0.85" />
+          <rect x="68" y="54" width="8" height="2" rx="1" fill={c.primary} />
+        </>
+      )}
+      {def.accessory === "sword" && <rect x="68" y="30" width="2.5" height="26" rx="1" fill={c.accent} />}
 
       {/* eyes */}
       <ellipse cx="44" cy="45" rx="2.6" ry="3.4" fill="#0b0b14" />
@@ -117,6 +127,7 @@ export function FighterPortrait({ def, size = 96, dim = false }: Props) {
       <circle cx="56.8" cy="43.6" r="1" fill={c.accent} />
       <path d="M40 39 L48 40" stroke={c.hair} strokeWidth="1.6" strokeLinecap="round" />
       <path d="M52 40 L60 39" stroke={c.hair} strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M47 52 Q50 54.5 53 52" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="1.1" strokeLinecap="round" />
 
       {/* accent slash */}
       <path d="M12 78 L30 66" stroke={c.accent} strokeWidth="2" opacity="0.5" strokeLinecap="round" />

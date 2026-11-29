@@ -139,3 +139,15 @@ test.describe("touch layout", () => {
     }
   });
 });
+
+test("Sango's portrait shows the three-blade accessory", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /enter the arena/i }).click();
+  await page.locator(".mode-card").first().click();
+
+  const sango = page.locator(".roster-card").filter({ hasText: "SANGO" });
+  await expect(sango.locator('svg[data-accessory="trisword"]')).toHaveCount(1);
+
+  const kaze = page.locator(".roster-card").filter({ hasText: "KAZE" });
+  await expect(kaze.locator('svg[data-accessory="trisword"]')).toHaveCount(0);
+});
