@@ -98,8 +98,11 @@ test.describe("touch layout", () => {
     expect(frame).not.toBeNull();
     const viewport = page.viewportSize()!;
 
-    // The arena fills the screen height: no strip to reserve space for.
+    // On a touch device the arena fills the whole browser content area,
+    // including in-app browsers whose top/bottom chrome leaves a wide,
+    // short viewport. No letterbox bars on either axis.
     expect(Math.abs(frame!.height - viewport.height)).toBeLessThanOrEqual(2);
+    expect(Math.abs(frame!.width - viewport.width)).toBeLessThanOrEqual(2);
 
     const boxes = await page.locator(".touch-btn").evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -124,8 +127,10 @@ test.describe("touch layout", () => {
       expect(box.top).toBeGreaterThanOrEqual(frame!.y - 1);
       expect(box.right).toBeLessThanOrEqual(frame!.x + frame!.width + 1);
       expect(box.bottom).toBeLessThanOrEqual(frame!.y + frame!.height + 1);
-      // ...and is still a usable tap target.
+      // ...is still a usable tap target, but never grows larger than a
+      // thumb even when the browser viewport is very wide.
       expect(Math.min(box.w, box.h)).toBeGreaterThanOrEqual(43);
+      expect(Math.max(box.w, box.h)).toBeLessThanOrEqual(54);
     }
 
     for (let i = 0; i < boxes.length; i += 1) {

@@ -1151,7 +1151,7 @@ ul {
 
 .fh-name {
   font-family: var(--display);
-  font-size: clamp(12px, 1.5vw, 20px);
+  font-size: clamp(12px, min(1.5vw, 4.2dvh), 20px);
   font-weight: 400;
   letter-spacing: 0.07em;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
@@ -1162,7 +1162,7 @@ ul {
 
 .fh-role {
   font-family: var(--display);
-  font-size: clamp(8px, 0.85vw, 11px);
+  font-size: clamp(8px, min(0.85vw, 2.4dvh), 11px);
   font-weight: 400;
   letter-spacing: 0.16em;
   color: #140a04;
@@ -1315,7 +1315,7 @@ ul {
 
 .timer {
   font-family: var(--display);
-  font-size: clamp(26px, 3.9vw, 58px);
+  font-size: clamp(26px, min(3.9vw, 8dvh), 58px);
   font-weight: 400;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1325,7 +1325,7 @@ ul {
 
 .round-label {
   font-family: var(--display);
-  font-size: clamp(8px, 0.9vw, 11px);
+  font-size: clamp(8px, min(0.9vw, 2.4dvh), 11px);
   font-weight: 400;
   letter-spacing: 0.28em;
   color: var(--accent-2);
@@ -1343,7 +1343,7 @@ ul {
 
 .banner-text {
   font-family: var(--display);
-  font-size: clamp(34px, 7.4vw, 104px);
+  font-size: clamp(34px, min(7.4vw, 17dvh), 104px);
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.02em;
@@ -1385,7 +1385,7 @@ ul {
 
 .super-name {
   font-family: var(--display);
-  font-size: clamp(24px, 4.6vw, 62px);
+  font-size: clamp(24px, min(4.6vw, 10dvh), 62px);
   font-weight: 900;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -1425,14 +1425,14 @@ ul {
 
 .combo-num {
   font-family: var(--display);
-  font-size: clamp(26px, 4vw, 54px);
+  font-size: clamp(26px, min(4vw, 9dvh), 54px);
   font-weight: 900;
   line-height: 0.9;
   text-shadow: 0 0 22px currentColor;
 }
 
 .combo-text {
-  font-size: clamp(7px, 0.85vw, 11px);
+  font-size: clamp(7px, min(0.85vw, 2.4dvh), 11px);
   font-weight: 900;
   letter-spacing: 0.18em;
   line-height: 1.15;
@@ -1607,7 +1607,7 @@ kbd {
   pointer-events: none;
   /* Size from the frame height, not the viewport width: in landscape a
      width-based size makes the pads taller than the arena itself. */
-  --touch: clamp(44px, 11dvh, 58px);
+  --touch: clamp(44px, min(9dvh, 6vw), 54px);
   --touch-gap: clamp(4px, 0.8vh, 8px);
   --touch-inset: clamp(8px, 1.6vh, 16px);
 }
@@ -2472,6 +2472,8 @@ kbd {
    frame use the full height instead of reserving that space. */
 @media (pointer: coarse) {
   .battle-frame {
-    width: min(100vw, calc(100dvh * 16 / 9));
+    width: 100vw;
+    height: 100dvh;
+    aspect-ratio: auto;
   }
 }
