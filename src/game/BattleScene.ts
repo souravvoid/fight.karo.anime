@@ -6,6 +6,7 @@ import { Fighter } from "./Fighter";
 import type { FighterHooks } from "./Fighter";
 import { FighterRig } from "./FighterRig";
 import { Effects, toInt } from "./Effects";
+import { combineHitStop, hitStopFor, tierForHit, traumaFor } from "./feel";
 import { buildArena } from "./ArenaBuilder";
 import type { ArenaView } from "./ArenaBuilder";
 import { CpuBrain } from "./CpuBrain";
@@ -372,16 +373,23 @@ export class BattleScene extends Phaser.Scene {
     const x = (attacker.x + defender.x) / 2;
     const y = defender.y - 92;
 
+    const heavy = def.damage >= 10 || def.id === "super";
+    const tier = tierForHit(damage, heavy, blocked);
+    const trauma = traumaFor(tier);
+    const stop = hitStopFor(tier);
+
     if (blocked) {
       this.effects.block(x, y);
       audio.block();
-      this.hitstop = Math.max(this.hitstop, 26);
+      this.hitstop = combineHitStop(this.hitstop, stop);
+      this.effects.shake(0.011 * trauma, 120);
     } else {
-      const heavy = def.damage >= 10 || def.id === "super";
       this.effects.hit(x, y, color, heavy);
       audio.hit(heavy);
-      this.hitstop = Math.max(this.hitstop, heavy ? 90 : 52);
-      this.effects.shake(heavy ? 0.009 : 0.004, heavy ? 200 : 120);
+      this.hitstop = combineHitStop(this.hitstop, stop);
+      this.effects.shake(0.011 * trauma, 120 + trauma * 220);
+      const rig = defender.isPlayer ? this.playerRig : this.cpuRig;
+      rig.squash(heavy, this.settings.reducedMotion);
       defender.isPlayer ? (this.playerTookDamage = true) : null;
 
       this.combos[owner].count += 1;
@@ -396,6 +404,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (damage >= 1) {
       this.effects.burst(defender.x, defender.y - 70, color, blocked ? 6 : 10);
+      if (!blocked) this.effects.popDamage(defender.x, defender.y - 130, damage, color, heavy);
     }
     this.emitSnapshot(true);
   }

@@ -104,6 +104,50 @@ export class Effects {
     });
   }
 
+  /** Float the damage amount up and fade it — a tier-appropriate number pop. */
+  popDamage(x: number, y: number, amount: number, color: number, heavy: boolean): void {
+    const text = this.scene.add
+      .text(x, y, String(Math.max(1, Math.round(amount))), {
+        fontFamily: "Arial Black, Impact, sans-serif",
+        fontSize: heavy ? "30px" : "20px",
+        fontStyle: "bold",
+        color: heavy ? "#fff3d6" : "#ffffff",
+        stroke: "#140a04",
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5)
+      .setDepth(78);
+    text.setTint(color);
+
+    if (this.reducedMotion) {
+      text.setAlpha(0.9);
+      this.scene.tweens.add({
+        targets: text,
+        alpha: 0,
+        duration: 360,
+        onComplete: () => text.destroy(),
+      });
+      return;
+    }
+
+    text.setScale(0.7);
+    this.scene.tweens.add({
+      targets: text,
+      scale: 1,
+      duration: 180,
+      ease: "Back.easeOut",
+    });
+    this.scene.tweens.add({
+      targets: text,
+      y: y - (heavy ? 64 : 42),
+      alpha: 0,
+      delay: 130,
+      duration: heavy ? 500 : 380,
+      ease: "Cubic.easeOut",
+      onComplete: () => text.destroy(),
+    });
+  }
+
   shake(intensity = 0.006, duration = 140): void {
     if (this.reducedMotion) {
       this.scene.cameras.main.shake(duration * 0.5, intensity * 0.25);

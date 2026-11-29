@@ -195,6 +195,36 @@ try {
     }
   });
 
+  const feel = await server.ssrLoadModule("/src/game/feel.ts");
+
+  check("hit feedback tiers map blocked, normal and heavy hits distinctly", () => {
+    assert.equal(feel.tierForHit(0, false, true), "small");
+    assert.equal(feel.tierForHit(4, false, false), "medium");
+    assert.equal(feel.tierForHit(12, false, false), "large");
+    assert.equal(feel.tierForHit(4, true, false), "large");
+  });
+
+  check("hit-stop is short, tiered, and never stacks beyond the longest stop", () => {
+    assert.equal(feel.hitStopFor("small"), 0);
+    assert.ok(feel.hitStopFor("medium") > 0 && feel.hitStopFor("medium") <= 60);
+    assert.ok(feel.hitStopFor("large") <= 150);
+    assert.equal(feel.combineHitStop(52, 90), 90);
+    assert.equal(feel.combineHitStop(90, 26), 90);
+  });
+
+  check("trauma decays in real time and clamps to zero", () => {
+    assert.equal(feel.decayTrauma(0.8, 1000), 0);
+    assert.ok(feel.decayTrauma(0.8, 100) < 0.8);
+    assert.equal(feel.decayTrauma(0.5, 0), 0.5);
+  });
+
+  check("shake offset returns to exact rest when trauma is gone", () => {
+    assert.deepEqual(feel.shakeOffset(0, 123), { x: 0, y: 0, roll: 0 });
+    const o = feel.shakeOffset(1, 123);
+    assert.ok(Math.abs(o.x) <= 12 && Math.abs(o.y) <= 8);
+    assert.ok(Math.abs(o.roll) <= 0.1);
+  });
+
   check("round reset restores health, meter and position", () => {
     const { a, b } = makeFighters("kaze", "helios");
     a.hp = 12;

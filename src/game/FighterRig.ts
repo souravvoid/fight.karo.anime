@@ -685,6 +685,23 @@ export class FighterRig {
     return this.facing;
   }
 
+  /** Visual-only squash on impact. Never touches the FSM or hurtbox. */
+  squash(heavy: boolean, reducedMotion = false): void {
+    if (reducedMotion) return;
+    this.scene.tweens.killTweensOf(this.upper);
+    const sx = heavy ? 1.18 : 1.1;
+    const sy = heavy ? 0.82 : 0.9;
+    this.upper.setScale(sx, sy);
+    this.scene.tweens.add({
+      targets: this.upper,
+      scaleX: 1,
+      scaleY: 1,
+      duration: heavy ? 240 : 170,
+      ease: "Back.easeOut",
+      onComplete: () => this.upper.setScale(1, 1), // always snap back to exact rest
+    });
+  }
+
   destroy(): void {
     this.container.destroy(true);
   }
