@@ -5,6 +5,12 @@
 
 type Wave = OscillatorType;
 
+/**
+ * Runtime Web Audio synth behind the exported `audio` singleton.
+ *
+ * All cues are generated from oscillators and a noise buffer, so the game ships
+ * with no audio files and no licensed material. Call unlock() from a user gesture.
+ */
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -16,6 +22,7 @@ class AudioEngine {
   private musicTimer: number | null = null;
   private step = 0;
 
+/** Create or resume the AudioContext; safe to call repeatedly from user gestures. */
   unlock(): void {
     if (this.ctx) {
       if (this.ctx.state === "suspended") void this.ctx.resume();
@@ -47,6 +54,12 @@ class AudioEngine {
     this.noise = buffer;
   }
 
+/**
+ * Enable or mute the two buses, fading gains to avoid clicks.
+ *
+ * @param sfx - True to enable sound effects
+ * @param music - True to enable the music loop; false stops it immediately
+ */
   configure(sfx: boolean, music: boolean): void {
     this.sfxOn = sfx;
     this.musicOn = music;
@@ -98,33 +111,44 @@ class AudioEngine {
     src.stop(t0 + duration + 0.02);
   }
 
+/** Short rising blip for menu navigation. */
   ui(): void {
     this.tone(520, 0.07, "triangle", 0.12, { to: 760 });
   }
 
+/** Two-note ascending chime for a confirmed selection. */
   confirm(): void {
     this.tone(440, 0.09, "square", 0.1, { to: 660 });
     this.tone(880, 0.12, "triangle", 0.08, { to: 1320, delay: 0.06 });
   }
 
+/** Falling blip for a cancelled selection. */
   back(): void {
     this.tone(320, 0.1, "triangle", 0.1, { to: 180 });
   }
 
+/** Filtered noise for an attack that misses. */
   whiff(): void {
     this.burst(0.12, 900, 1.4, 0.16);
   }
 
+/** Noise snap plus low thump for a punch. */
   punch(): void {
     this.burst(0.08, 1600, 2.2, 0.2);
     this.tone(150, 0.09, "sine", 0.18, { to: 60 });
   }
 
+/** Heavier noise snap and lower thump for a kick. */
   kick(): void {
     this.burst(0.11, 900, 1.5, 0.22);
     this.tone(110, 0.13, "sine", 0.24, { to: 45 });
   }
 
+/**
+ * Impact cue; heavy hits use a lower, longer tone.
+ *
+ * @param [heavy=false] - True for high-damage hits and supers
+ */
   hit(heavy = false): void {
     this.burst(heavy ? 0.16 : 0.1, heavy ? 600 : 1100, 1.1, heavy ? 0.34 : 0.24);
     this.tone(heavy ? 90 : 150, heavy ? 0.18 : 0.1, "sawtooth", heavy ? 0.22 : 0.14, {
@@ -132,17 +156,20 @@ class AudioEngine {
     });
   }
 
+/** Bright metallic tick for a guarded hit. */
   block(): void {
     this.burst(0.09, 2400, 3.5, 0.2);
     this.tone(700, 0.06, "square", 0.1, { to: 420 });
   }
 
+/** Rising sweep for a special move. */
   special(): void {
     this.tone(240, 0.35, "sawtooth", 0.14, { to: 900 });
     this.tone(480, 0.3, "triangle", 0.1, { to: 1500, delay: 0.05 });
     this.burst(0.35, 2200, 0.8, 0.16);
   }
 
+/** Layered sweep and bass hit for a super cinematic. */
   superFlash(): void {
     this.tone(70, 0.7, "sine", 0.32, { to: 40 });
     this.tone(220, 0.55, "sawtooth", 0.16, { to: 880 });
@@ -150,23 +177,33 @@ class AudioEngine {
     this.burst(0.6, 1200, 0.6, 0.3);
   }
 
+/** Descending sting for a knockout. */
   ko(): void {
     this.tone(300, 0.5, "sawtooth", 0.2, { to: 60 });
     this.burst(0.4, 400, 0.7, 0.28);
     this.tone(150, 0.9, "sine", 0.16, { to: 40, delay: 0.1 });
   }
 
+/** Long decaying gong for the start of a round. */
   gong(): void {
     this.tone(146, 1.2, "sine", 0.24, { to: 120 });
     this.tone(292, 0.9, "triangle", 0.12, { to: 260 });
     this.burst(0.5, 700, 0.9, 0.12);
   }
 
+/**
+ * Countdown beep for the pre-fight banner.
+ *
+ * @param [final=false] - True for the higher-pitched "FIGHT!" beep
+ */
   countdown(final = false): void {
     this.tone(final ? 880 : 440, final ? 0.25 : 0.1, "square", 0.14);
   }
 
-  /** 16-step arcade loop, two voices. */
+/**
+ * Start the 16-step arcade loop; idempotent while already playing.
+ * Does nothing until unlock() has created the AudioContext.
+ */
   startMusic(): void {
     if (!this.ctx || this.musicTimer !== null) return;
     const bass = [55, 55, 65.41, 55, 49, 49, 58.27, 49, 55, 55, 65.41, 73.42, 82.41, 73.42, 65.41, 55];
@@ -184,6 +221,7 @@ class AudioEngine {
     this.musicTimer = window.setInterval(tick, 190);
   }
 
+/** Stop the music loop and clear its interval. */
   stopMusic(): void {
     if (this.musicTimer !== null) {
       window.clearInterval(this.musicTimer);
@@ -192,4 +230,5 @@ class AudioEngine {
   }
 }
 
+/** Shared synth engine used by React menus and the battle scene. */
 export const audio = new AudioEngine();

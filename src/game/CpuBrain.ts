@@ -66,10 +66,22 @@ export class CpuBrain {
   };
   private retreatUntil = 0;
 
+  /**
+   * @param difficulty - Reaction/aggression profile applied to every decision
+   */
   constructor(difficulty: Difficulty) {
     this.tuning = TUNING[difficulty];
   }
 
+  /**
+   * Produce the CPU's button state for this simulation tick.
+   * Only presses buttons a human could press; damage is never secretly buffed.
+   *
+   * @param now - Simulation time in ms
+   * @param self - CPU-controlled fighter
+   * @param opponent - Player-controlled fighter
+   * @returns Input state consumed by Fighter.step
+   */
   update(now: number, self: Fighter, opponent: Fighter): InputState {
     const out = blankInput();
     const away: "left" | "right" = opponent.x >= self.x ? "left" : "right";

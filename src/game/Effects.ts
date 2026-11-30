@@ -11,6 +11,11 @@ export class Effects {
   private readonly shards: Phaser.GameObjects.Particles.ParticleEmitter;
   private reducedMotion = false;
 
+  /**
+   * Create pooled particle emitters for sparks, smoke and shards.
+   *
+   * @param scene - Scene that owns the emitters
+   */
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
@@ -52,10 +57,23 @@ export class Effects {
       .setDepth(69);
   }
 
+/**
+ * Enable the accessibility mode: flashes and squash are skipped, particles still play.
+ *
+ * @param value - True to reduce motion-heavy feedback
+ */
   setReducedMotion(value: boolean): void {
     this.reducedMotion = value;
   }
 
+/**
+ * Burst sparks and smoke at a landed hit; heavy hits also throw shards.
+ *
+ * @param x - World X of the impact
+ * @param y - World Y of the impact
+ * @param color - Attacker's accent colour as an integer
+ * @param heavy - True for high-damage moves and supers
+ */
   hit(x: number, y: number, color: number, heavy: boolean): void {
     this.sparks.setParticleTint(color);
     this.sparks.explode(heavy ? 22 : 12, x, y);
@@ -67,21 +85,48 @@ export class Effects {
     }
   }
 
+/**
+ * Small blue spark spray for a blocked hit.
+ *
+ * @param x - World X of the guard
+ * @param y - World Y of the guard
+ */
   block(x: number, y: number): void {
     this.sparks.setParticleTint(0x9fd8ff);
     this.sparks.explode(8, x, y);
   }
 
+/**
+ * Puff of floor dust for landings and dashes.
+ *
+ * @param x - World X of the contact point
+ * @param y - World Y of the contact point
+ */
   dust(x: number, y: number): void {
     this.smoke.setParticleTint(0x8a8a9a);
     this.smoke.explode(5, x, y);
   }
 
+/**
+ * Emit a brief spark trail behind a moving projectile.
+ *
+ * @param x - World X of the projectile
+ * @param y - World Y of the projectile
+ * @param color - Projectile tint as an integer
+ */
   trail(x: number, y: number, color: number): void {
     this.sparks.setParticleTint(color);
     this.sparks.explode(2, x, y);
   }
 
+/**
+ * Generic combined spark/smoke explosion for knockdowns and special finishers.
+ *
+ * @param x - World X of the burst
+ * @param y - World Y of the burst
+ * @param color - Tint as an integer
+ * @param [count=26] - Number of sparks to emit
+ */
   burst(x: number, y: number, color: number, count = 26): void {
     this.sparks.setParticleTint(color);
     this.sparks.explode(count, x, y);
@@ -89,6 +134,15 @@ export class Effects {
     this.smoke.explode(6, x, y);
   }
 
+/**
+ * Expanding additive ring, used to punctuate super impacts.
+ *
+ * @param x - World X of the ring centre
+ * @param y - World Y of the ring centre
+ * @param color - Stroke colour as an integer
+ * @param [radius=90] - Final radius in pixels
+ * @param [duration=320] - Expansion time in ms
+ */
   ring(x: number, y: number, color: number, radius = 90, duration = 320): void {
     const circle = this.scene.add.circle(x, y, 12, color, 0);
     circle.setStrokeStyle(4, color, 0.9);
@@ -148,6 +202,12 @@ export class Effects {
     });
   }
 
+/**
+ * Apply Phaser's built-in camera shake. Skipped when reduced motion is enabled.
+ *
+ * @param [intensity=0.006] - Shake intensity as a fraction of the viewport
+ * @param [duration=140] - Shake duration in ms
+ */
   shake(intensity = 0.006, duration = 140): void {
     if (this.reducedMotion) {
       this.scene.cameras.main.shake(duration * 0.5, intensity * 0.25);
@@ -156,12 +216,25 @@ export class Effects {
     this.scene.cameras.main.shake(duration, intensity);
   }
 
+/**
+ * Brief full-screen colour flash. Skipped when reduced motion is enabled.
+ *
+ * @param [color=0xffffff] - Flash colour as an integer
+ * @param [duration=90] - Flash duration in ms
+ * @param [alpha=0.75] - Peak opacity
+ */
   flash(color = 0xffffff, duration = 90, alpha = 0.75): void {
     if (this.reducedMotion) return;
     this.scene.cameras.main.flash(duration, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, false, undefined, alpha);
   }
 }
 
+/**
+ * Convert a CSS hex colour string to the integer Phaser tint APIs expect.
+ *
+ * @param hex - Colour such as "#ff6a13"
+ * @returns Packed RGB integer
+ */
 export function toInt(hex: string): number {
   return Phaser.Display.Color.HexStringToColor(hex).color;
 }

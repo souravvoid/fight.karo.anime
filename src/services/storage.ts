@@ -6,20 +6,28 @@ const SETTINGS_KEY = "anime-clash.settings.v1";
 const RECORD_KEY = "anime-clash.record.v1";
 const LAST_KEY = "anime-clash.last-match.v1";
 
+/** Settings used when no valid localStorage value exists. */
 export const DEFAULT_SETTINGS: Settings = {
   sfx: true,
   music: true,
   reducedMotion: false,
 };
 
+/** Lifetime player statistics persisted in localStorage. */
 export interface RecordData {
+  /** Matches won */
   wins: number;
+  /** Matches lost */
   losses: number;
+  /** Matches played */
   matches: number;
+  /** Highest combo landed */
   bestCombo: number;
+  /** Rounds won across all matches */
   roundsWon: number;
 }
 
+/** Fresh record used when no valid save exists. */
 export const DEFAULT_RECORD: RecordData = {
   wins: 0,
   losses: 0,
@@ -100,26 +108,56 @@ function write(key: string, value: unknown): void {
   }
 }
 
+/**
+ * Load validated settings, falling back to defaults for corrupt saves.
+ *
+ * @returns Stored or default settings
+ */
 export function loadSettings(): Settings {
   return read(SETTINGS_KEY, DEFAULT_SETTINGS, isSettings);
 }
 
+/**
+ * Persist settings. Storage failures are ignored so the game stays playable.
+ *
+ * @param settings - Preferences to save
+ */
 export function saveSettings(settings: Settings): void {
   write(SETTINGS_KEY, settings);
 }
 
+/**
+ * Load lifetime stats, falling back to a fresh record for corrupt saves.
+ *
+ * @returns Stored or default record
+ */
 export function loadRecord(): RecordData {
   return read(RECORD_KEY, DEFAULT_RECORD, isRecordData);
 }
 
+/**
+ * Persist lifetime stats.
+ *
+ * @param data - Record to save
+ */
 export function saveRecord(data: RecordData): void {
   write(RECORD_KEY, data);
 }
 
+/**
+ * Remember the last matchup so the menu can preselect it.
+ *
+ * @param config - Match configuration to save
+ */
 export function saveLastMatch(config: MatchConfig): void {
   write(LAST_KEY, config);
 }
 
+/**
+ * Load the last matchup after validating fighter, arena, difficulty and mode ids.
+ *
+ * @returns Stored match config, or null when absent or invalid
+ */
 export function loadLastMatch(): MatchConfig | null {
   return read<MatchConfig | null>(LAST_KEY, null, (value): value is MatchConfig | null =>
     value === null || isMatchConfig(value),

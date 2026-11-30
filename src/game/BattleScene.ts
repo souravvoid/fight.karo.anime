@@ -33,6 +33,12 @@ interface Projectile {
   lastTrail: number;
 }
 
+/**
+ * Owns one complete match: fixed-step combat, projectiles, feedback and HUD snapshots.
+ *
+ * MatchConfig and Settings are read from the game registry in create(). React observes
+ * the scene through the typed event bus and the imperative battleControl hooks.
+ */
 export class BattleScene extends Phaser.Scene {
   private config!: MatchConfig;
   private settings!: Settings;
@@ -74,10 +80,15 @@ export class BattleScene extends Phaser.Scene {
   private projectiles: Projectile[] = [];
   private startedAt = 0;
 
+  /** Register the scene under the key expected by createGame. */
   constructor() {
     super("Battle");
   }
 
+  /**
+   * Build the arena, fighters and rigs from registry data, then bind input.
+   * Called once by Phaser after the game is created.
+   */
   create(): void {
     ensureTextures(this);
     this.config = this.registry.get("match") as MatchConfig;
@@ -205,6 +216,13 @@ export class BattleScene extends Phaser.Scene {
     this.emitSnapshot(true);
   }
 
+/**
+ * Render-frame entry point. Advances the fixed 60 Hz simulation, then draws rigs and
+ * projectiles. Hit-stop and super freezes deliberately skip simulation steps.
+ *
+ * @param _time - Phaser's absolute timestamp (unused)
+ * @param delta - Real frame time in ms
+ */
   update(_time: number, delta: number): void {
     const dt = Math.min(delta, 50);
     this.visualTime += dt;

@@ -4,18 +4,29 @@ import { blankInput, type InputState } from "../services/bus";
 import type { FighterState } from "./states";
 import { boxesOverlap, clamp } from "./geometry";
 
+/** Axis-aligned combat box in world pixels. */
 export interface Hurtbox {
+  /** Left edge */
   x: number;
+  /** Top edge */
   y: number;
+  /** Width */
   w: number;
+  /** Height */
   h: number;
 }
 
+/** Presentation callbacks fired by the simulation; the FSM never calls the renderer directly. */
 export interface FighterHooks {
+  /** An attack ended its active window without connecting */
   onWhiff: (f: Fighter, kind: "punch" | "kick" | "special") => void;
+  /** A jumping fighter returned to the floor */
   onLand: (f: Fighter) => void;
+  /** A projectile was spawned, so the scene can create its visual */
   onProjectile: (f: Fighter, def: AttackDef) => void;
+  /** A super started, so the scene can run its cinematic */
   onSuperStart: (f: Fighter, def: AttackDef) => void;
+  /** A confirmed hit, used for audio, particles, camera and HUD feedback */
   onHit: (attacker: Fighter, defender: Fighter, def: AttackDef, blocked: boolean, damage: number) => void;
 }
 
@@ -33,25 +44,38 @@ const JUMP_VELOCITY = -940;
 const PUSHBOX = 46;
 const STUN_HIT = 300;
 
+/**
+ * Renderer-independent fighter FSM and physics. One instance per side.
+ *
+ * step() consumes an InputState at a fixed tick; all visuals are emitted through
+ * FighterHooks, which is why tests/combat-sim.mjs can run without a browser.
+ */
 export class Fighter {
   readonly def: FighterDef;
   readonly isPlayer: boolean;
   readonly hooks: FighterHooks;
 
+  /** Horizontal centre in world pixels */
   x: number;
+  /** Vertical position in world pixels (feet at this Y) */
   y: number;
   vx = 0;
   vy = 0;
   grounded = true;
+  /** Facing direction: 1 = right, -1 = left */
   facing: 1 | -1 = 1;
 
+  /** Current health, clamped to [0, maxHp] */
   hp: number;
+  /** Maximum health derived from the fighter definition */
   maxHp: number;
   energy = 0;
 
+  /** Active FSM state */
   state: FighterState = "idle";
   stateTime = 0;
 
+  /** Current move instance, or null when idle */
   attack: AttackInstance | null = null;
   stunUntil = 0;
   private cooldowns: Partial<Record<AttackId, number>> = {};
@@ -63,6 +87,12 @@ export class Fighter {
   private readonly bounds: [number, number];
   private hasLanded = true;
 
+  /**
+   * Create a fighter at full health and zero meter.
+   *
+   * @param def - Fighter definition from data/fighters
+   * @param opts - Spawn X/facing, floor Y, arena bounds, side and event hooks
+   */
   constructor(
     def: FighterDef,
     opts: { x: number; facing: 1 | -1; floorY: number; bounds: [number, number]; isPlayer: boolean; hooks: FighterHooks },
@@ -95,10 +125,21 @@ export class Fighter {
     return this.now < this.stunUntil;
   }
 
+/**
+ * Check whether an attack's cooldown has expired.
+ *
+ * @param id - Move to check
+ * @returns True when the move may be started
+ */
   isReady(id: AttackId): boolean {
     return (this.cooldowns[id] ?? 0) <= 0;
   }
 
+/**
+ * Check whether the fighter is alive, conscious and in an actionable state.
+ *
+ * @returns True when movement or an attack can begin
+ */
   canAct(): boolean {
     return (
       (this.state === "idle" || this.state === "walk" || this.state === "crouch" || this.state === "block" || this.state === "jump") &&
@@ -107,6 +148,12 @@ export class Fighter {
     );
   }
 
+/**
+ * Restore health, meter, position and input history for a new round.
+ *
+ * @param x - Spawn X in world pixels
+ * @param facing - Initial facing direction (1 = right, -1 = left)
+ */
   resetForRound(x: number, facing: 1 | -1): void {
     this.x = x;
     this.y = this.floorY;
@@ -153,6 +200,13 @@ export class Fighter {
     return (this.pressBuffer[key] ?? 0) >= this.now;
   }
 
+/**
+ * Advance one fixed simulation tick.
+ *
+ * @param dtMs - Tick length in ms (1000/60 in the battle scene)
+ * @param input - Button state for this fighter
+ * @param opponent - Other fighter, used for aiming and collision
+ */
   step(dtMs: number, input: InputState, opponent: Fighter): void {
     this.now += dtMs;
     this.stateTime += dtMs;
@@ -363,6 +417,12 @@ export class Fighter {
     return a.elapsed - a.lastHitAt >= spacing * 0.8;
   }
 
+/**
+ * Compute an attack's world-space hitbox using current position and facing.
+ *
+ * @param def - Move frame data
+ * @returns Attack box in world pixels
+ */
   hitboxFor(def: AttackDef): Hurtbox {
     return {
       x: this.x + this.facing * (def.reach + 15),
@@ -372,12 +432,30 @@ export class Fighter {
     };
   }
 
+/**
+ * Compute the current hurtbox; crouching uses a shorter, wider box.
+ *
+ * @returns Body box in world pixels
+ */
   hurtbox(): Hurtbox {
     const crouching = this.state === "crouch";
     const h = crouching ? 74 : 116;
     return { x: this.x, y: this.y - h / 2 - 4, w: crouching ? 54 : 42, h };
   }
 
+/**
+ * Apply an incoming hit: damage, stun, knockback and meter gain.
+ *
+ * Guarding reduces damage to 14% and grants blockstun. Defeat and knockdown
+ * states are immune (projectiles may still hit a downed fighter).
+ *
+ * @param def - Incoming move's frame data
+ * @param attacker - Fighter who landed the hit
+ * @param powerScale - Attacker's stat-based damage multiplier
+ * @param [fromProjectile=false] - True when delivered by a projectile
+ * @param [damageOverride] - Explicit damage, used by super cinematics
+ * @returns Whether the hit was blocked and the final damage applied
+ */
   receiveHit(def: AttackDef, attacker: Fighter, powerScale: number, fromProjectile = false, damageOverride?: number): { blocked: boolean; damage: number } {
     if (this.state === "defeat" || this.hp <= 0) return { blocked: false, damage: 0 };
     if (this.state === "knockdown" && !fromProjectile) return { blocked: false, damage: 0 };
@@ -417,6 +495,7 @@ export class Fighter {
     return { blocked, damage };
   }
 
+/** Enter the knockdown state with a short backward slide and 900 ms stun. */
   knockDown(): void {
     this.state = "knockdown";
     this.stateTime = 0;
@@ -424,12 +503,14 @@ export class Fighter {
     this.stunUntil = this.now + 900;
   }
 
+/** Freeze movement and play the victory pose at the end of a round. */
   setVictory(): void {
     this.setState("victory");
     this.vx = 0;
     this.vy = 0;
   }
 
+/** Stop horizontal movement and play the defeat pose. */
   setDefeat(): void {
     this.setState("defeat");
     this.vx = 0;
@@ -455,6 +536,12 @@ export class Fighter {
     if (this.x <= this.bounds[0] + 1 || this.x >= this.bounds[1] - 1) this.vx = 0;
   }
 
+/**
+ * Push two fighters apart so their bodies cannot overlap, clamped to arena bounds.
+ *
+ * @param a - First fighter (mutated)
+ * @param b - Second fighter (mutated)
+ */
   static separate(a: Fighter, b: Fighter): void {
     const dx = b.x - a.x;
     const min = PUSHBOX + 4;
@@ -473,6 +560,11 @@ export class Fighter {
     return this.bounds;
   }
 
+/**
+ * Get the super meter as a 0..1 ratio for HUD and aura rendering.
+ *
+ * @returns Meter fraction
+ */
   energyRatio(): number {
     return this.energy / 100;
   }

@@ -5,15 +5,25 @@ import { NEUTRAL_POSE } from "./states";
 
 const D2R = Math.PI / 180;
 
+/** Immutable snapshot of a fighter's simulation state, passed to the rig once per rendered frame. */
 export interface RigFrame {
+  /** Active FSM state */
   state: FighterState;
+  /** Time spent in the current state, in ms */
   stateTime: number;
+  /** Attack phase data, or null when not attacking */
   attack: { id: string; phase: "startup" | "active" | "recovery"; phaseProgress: number } | null;
+  /** Horizontal velocity in pixels per second */
   vx: number;
+  /** Vertical velocity in pixels per second */
   vy: number;
+  /** True while touching the floor */
   grounded: boolean;
+  /** True while crouching */
   crouching: boolean;
+  /** True while guarding */
   blocking: boolean;
+  /** Visual time in ms */
   time: number;
 }
 
@@ -72,6 +82,12 @@ export class FighterRig {
   private lastState: FighterState | null = null;
   private bodyOffset = 0;
 
+  /**
+   * Build the procedural limb rig, head and accessory for a fighter definition.
+   *
+   * @param scene - Scene that owns the display objects
+   * @param def - Fighter definition supplying colours, proportions and accessory
+   */
   constructor(scene: Phaser.Scene, def: FighterDef) {
     this.scene = scene;
     this.def = def;
@@ -325,20 +341,40 @@ export class FighterRig {
     }
   }
 
+/**
+ * Flip the visual rig without changing simulation velocity or hitboxes.
+ *
+ * @param dir - Positive for right, negative for left
+ */
   setFacing(dir: number): void {
     this.facing = dir >= 0 ? 1 : -1;
     this.container.scaleX = this.facing;
   }
 
+/**
+ * Set the aura intensity from the fighter's super meter.
+ *
+ * @param ratio - Meter fraction, clamped to 0..1
+ */
   setEnergy(ratio: number): void {
     this.energy = Phaser.Math.Clamp(ratio, 0, 1);
   }
 
+/**
+ * Arm a brief white hit flash on the rig.
+ *
+ * @param now - Current visual time in ms
+ */
   flash(now: number): void {
     this.flashUntil = now + 90;
   }
 
-  /** Called by the scene every rendered frame (not every simulation tick). */
+/**
+ * Pose, tint and draw the rig for one rendered frame (not every simulation tick).
+ *
+ * @param frame - Snapshot of the fighter's simulation state
+ * @param now - Current visual time in ms
+ */
   update(frame: RigFrame, now: number): void {
     const target = this.targetPose(frame);
     const rate = frame.state === "attack" ? 0.42 : 0.26;
@@ -681,11 +717,21 @@ export class FighterRig {
     );
   }
 
+/**
+ * Get the rig's visual facing direction.
+ *
+ * @returns 1 for right, -1 for left
+ */
   getFacing(): number {
     return this.facing;
   }
 
-  /** Visual-only squash on impact. Never touches the FSM or hurtbox. */
+/**
+ * Visual-only squash on impact. Never touches the FSM or hurtbox.
+ *
+ * @param heavy - True for a larger, longer squash
+ * @param [reducedMotion=false] - When true, skip the squash entirely
+ */
   squash(heavy: boolean, reducedMotion = false): void {
     if (reducedMotion) return;
     this.scene.tweens.killTweensOf(this.upper);
@@ -702,6 +748,7 @@ export class FighterRig {
     });
   }
 
+/** Destroy the container and every child display object. */
   destroy(): void {
     this.container.destroy(true);
   }

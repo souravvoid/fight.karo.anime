@@ -1,6 +1,11 @@
 import Phaser from "phaser";
 
-/** Generates tiny procedural textures so particle emitters never need image files. */
+/**
+ * Generate the shared procedural textures (`spark`, `dot`, `glow`, `petal`, `shard`).
+ * Idempotent: later calls return immediately once `spark` exists.
+ *
+ * @param scene - Scene whose texture manager receives the generated keys
+ */
 export function ensureTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists("spark")) return;
 

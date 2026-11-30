@@ -2,8 +2,16 @@ import Phaser from "phaser";
 import type { ArenaDef } from "../types/game";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../data/arenas";
 
+/** Live parallax layers returned by buildArena and driven by the battle scene. */
 export interface ArenaView {
+  /**
+   * Shift background layers in response to the fighters' position.
+   *
+   * @param midX - Midpoint between the two fighters, in world pixels
+   * @param time - Visual time in ms (reserved for ambient motion)
+   */
   update(midX: number, time: number): void;
+  /** Remove every display object created for this arena. */
   destroy(): void;
 }
 
@@ -33,6 +41,13 @@ function skyGradient(g: Phaser.GameObjects.Graphics, top: number, bottom: number
   }
 }
 
+/**
+ * Draw the selected arena's parallax sky, midground, floor and ambient layers.
+ *
+ * @param scene - Scene that owns the display objects
+ * @param arena - Arena definition from data/arenas
+ * @returns Handle for per-frame parallax updates and teardown
+ */
 export function buildArena(scene: Phaser.Scene, arena: ArenaDef): ArenaView {
   const floorY = arena.floorY;
   const far = scene.add.container(0, 0).setDepth(1);
