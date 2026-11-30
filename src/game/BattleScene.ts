@@ -7,6 +7,7 @@ import type { FighterHooks } from "./Fighter";
 import { FighterRig } from "./FighterRig";
 import { Effects, toInt } from "./Effects";
 import { combineHitStop, hitStopFor, tierForHit, traumaFor } from "./feel";
+import { clampScroll, frameTargets, smoothFactor } from "./cameraRig";
 import { buildArena } from "./ArenaBuilder";
 import type { ArenaView } from "./ArenaBuilder";
 import { CpuBrain } from "./CpuBrain";
@@ -52,6 +53,8 @@ export class BattleScene extends Phaser.Scene {
   private simTime = 0;
   private hitstop = 0;
   private superFreeze = 0;
+  private camScrollX = 0;
+  private camZoom = 1;
 
   private phase: BattlePhase = "intro";
   private phaseTime = 0;
@@ -238,7 +241,7 @@ export class BattleScene extends Phaser.Scene {
     if (guard >= 6) this.accumulator = 0;
 
     this.renderRigs();
-    this.updateCamera();
+    this.updateCamera(dt);
     this.emitSnapshot(false);
   }
 
@@ -543,9 +546,26 @@ export class BattleScene extends Phaser.Scene {
     };
   }
 
-  private updateCamera(): void {
+  private updateCamera(dt: number): void {
     const mid = (this.player.x + this.cpu.x) / 2;
     this.arenaView.update(mid, this.visualTime);
+
+    // The super cinematic owns the camera for its brief beat; don't fight
+    // its zoom tween. Re-sync our smoothed state afterwards so there is no
+    // snap when auto-framing resumes.
+    if (this.superFreeze > 0 || (this.announcement && this.simTime < this.announcement.until)) {
+      this.camZoom = this.cameras.main.zoom;
+      this.camScrollX = this.cameras.main.scrollX;
+      return;
+    }
+
+    const target = frameTargets(this.player.x, this.cpu.x);
+    const scroll = clampScroll(target.centerX, target.zoom);
+    const t = smoothFactor(6, dt);
+    this.camZoom += (target.zoom - this.camZoom) * t;
+    this.camScrollX += (scroll - this.camScrollX) * t;
+    this.cameras.main.setZoom(this.camZoom);
+    this.cameras.main.setScroll(this.camScrollX, 0);
   }
 
   private emitSnapshot(force: boolean): void {

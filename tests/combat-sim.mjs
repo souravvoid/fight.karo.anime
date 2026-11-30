@@ -225,6 +225,41 @@ try {
     assert.ok(Math.abs(o.roll) <= 0.1);
   });
 
+  const rig = await server.ssrLoadModule("/src/game/cameraRig.ts");
+
+  check("camera frames both fighters and zooms in when they close", () => {
+    const far = rig.frameTargets(150, 1130);
+    const near = rig.frameTargets(600, 680);
+    assert.equal(far.zoom, 1);
+    assert.ok(near.zoom > 1 && near.zoom <= rig.MAX_ZOOM);
+    assert.equal(near.centerX, 640);
+    assert.equal(far.centerX, 640);
+  });
+
+  check("camera view never leaves the arena bounds at any zoom", () => {
+    for (const zoom of [1, 1.1, 1.25, rig.MAX_ZOOM]) {
+      const half = 1280 / zoom / 2;
+      assert.equal(rig.clampScroll(0, zoom), 0);
+      assert.equal(rig.clampScroll(1280, zoom), 1280 - 2 * half);
+      assert.ok(rig.clampScroll(640, zoom) >= 0);
+      assert.ok(rig.clampScroll(640, zoom) <= 1280 - 2 * half);
+    }
+  });
+
+  check("camera smoothing is frame-rate independent", () => {
+    const lag = (fps) => {
+      let cam = 0;
+      const target = 300;
+      const dt = 1000 / fps;
+      for (let i = 0; i < fps * 2; i++) cam += (target - cam) * rig.smoothFactor(8, dt);
+      return target - cam;
+    };
+    const low = lag(30);
+    const high = lag(144);
+    assert.ok(low < 40 && high < 40, `camera trailed too far: ${low} / ${high}`);
+    assert.ok(Math.abs(low - high) < 8, `camera feel changed with frame rate: ${low} / ${high}`);
+  });
+
   check("round reset restores health, meter and position", () => {
     const { a, b } = makeFighters("kaze", "helios");
     a.hp = 12;
