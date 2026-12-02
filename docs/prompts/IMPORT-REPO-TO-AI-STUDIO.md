@@ -4,6 +4,13 @@ Repo: `souravvoid/fight.karo.anime` (private, `main`, Vite 8 + React 19 + Phaser
 
 AI Studio's GitHub sync is **two-way** now: import a repo, edit in Build mode, push back with auto-generated Conventional Commits. It also **rewrites your project** to fit its runtime, which is why the import ends with a force push. That is the one thing to protect yourself against.
 
+> **Current state (2026-12-02)**
+>
+> - Real repo `souravvoid/fight.karo.anime` — **public**, `main` @ `f17c8a5`, backup tag `backup/pre-ai-studio-2026-12-02` pushed.
+> - AI Studio repo `souravvoid/anime-clash` — private, already imported and normalized. Its `main` = your code + AI Studio runtime changes (`package.json`, `vite.config.ts`, `index.html`, `metadata.json`, `.env.example`, `bun.lock`, Tailwind, `motion`, `express`).
+> - `src/` is currently **identical** to your real repo — no UI work has been generated yet.
+> - Pull back with `git fetch aiui` and cherry-pick only `src/` and `src/styles/`. Never pull `package.json`, `vite.config.ts`, `metadata.json`, `bun.lock`.
+
 ---
 
 ## Option A — Safe path (recommended)
