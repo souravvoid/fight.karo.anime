@@ -551,6 +551,7 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     style: "Wind Step",
     tagline: "Fast, balanced, relentless.",
     bio: "A courier of the storm paths. Kaze trades raw power for speed, chaining quick strikes before the enemy can blink.",
+    lore: "Kaze grew up mapping the storm roads that thread the mountain passes, carrying messages no one else would risk. The courier guild traded her to a duelist's yard for a season of debt, and she learned that a fight is just a route with a stranger at the end. She still runs every delivery as if the storm is a step behind her.",
     archetype: "Nimble",
     colors: {
       primary: "#1D2B4D",
@@ -586,6 +587,7 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     style: "Solar Judgment",
     tagline: "Slow hands. Stellar impact.",
     bio: "Last knight of a dead star. Helios walks into danger without flinching and answers with the weight of a collapsing sun.",
+    lore: "Helios was the last knight standing when his star went dark, and the light he carries is borrowed from its final collapse. He walks from ruin to ruin offering a challenge he does not expect to lose. Every opponent he spares gets the same warning: the sun remembers what it burned.",
     archetype: "Heavy",
     colors: {
       primary: "#3A1F63",
@@ -621,6 +623,7 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     style: "Rubber Riot",
     tagline: "Reach is a state of mind.",
     bio: "A dockyard scrapper who never learned where her arms end. Zuri fights close, then suddenly very, very far away.",
+    lore: "Zuri learned to fight in the dockyards, where the cargo hooks are long and the arguments are longer. She never met a reach problem she could not solve by stretching a little further. The crews say she once held two cranes apart with her shoulders and then asked for a raise.",
     archetype: "Brawler",
     colors: {
       primary: "#7A1F2E",
@@ -656,6 +659,7 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     style: "Silent Edge",
     tagline: "One cut is a conversation.",
     bio: "A wandering blade who hears the echo inside every soul. Shiro lets the sword speak, and it rarely needs a second sentence.",
+    lore: "Shiro has carried the same blade since the temple that forged it burned. The sword whispers the names of everyone it has cut, and he answers each one with a bow before the next duel. He is looking for an opponent whose soul is loud enough to quiet it.",
     archetype: "Swordsman",
     colors: {
       primary: "#1F3240",
@@ -691,6 +695,7 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     style: "Solar Striking",
     tagline: "One breath. One horizon.",
     bio: "A wandering martial artist who turns breath into fire. Kai closes distance on a burst of heat and ends exchanges with a spear of daylight.",
+    lore: "Kai trained on a cliff where the wind feeds fire, learning to strike on a single exhale. He left the monastery after a lesson he refuses to explain, carrying a spear of daylight and a debt to the master he never beat. He measures every fighter by how long they can stand in his heat.",
     archetype: "Striker",
     colors: {
       primary: "#B23A1E",
@@ -726,6 +731,7 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     style: "Tidal Reach",
     tagline: "The horizon has knuckles.",
     bio: "A harbor scrapper whose body forgot where it ends. Riko fights at arm's length, then suddenly at the far wall.",
+    lore: "Riko grew up on the tide docks, where the ropes are long and nobody waits for you to close the distance. She treats a fight like a harbor: hold the middle, stretch the edges, and let the other person run out of room. Her crew still argues about whether she is the anchor or the current.",
     archetype: "Elastic",
     colors: {
       primary: "#C8452D",
@@ -761,6 +767,7 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     style: "Three Suns",
     tagline: "Three blades. One answer.",
     bio: "A ronin who carries a blade for every promise he broke. Sango is slow until the first cut, then the arena is all edges.",
+    lore: "Sango carries three blades for the three promises that broke him: a village, a brother, and a name he no longer uses. He walks into every duel already tired, and the tiredness is what makes him dangerous. He is not looking for forgiveness; he is looking for someone who can survive the first cut.",
     archetype: "Ronin",
     colors: {
       primary: "#1E4A3A",

@@ -1,4 +1,5 @@
-import { ArrowLeft, Check, Dices, Zap } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Check, Dices, ScrollText, Zap } from "lucide-react";
 import { FIGHTER_LIST, FIGHTERS } from "../data/fighters";
 import type { FighterId } from "../types/game";
 import { FighterPortrait } from "./FighterPortrait";
@@ -26,6 +27,10 @@ function StatBar({ label, value }: { label: string; value: number }) {
 
 export function FighterSelect({ step, playerId, cpuId, onChoosePlayer, onChooseCpu, onRandomCpu, onBack }: Props) {
   const chosen = step === "player" ? playerId : cpuId;
+  // Hovered or focused card wins over the locked-in pick, so the dossier
+  // previews before committing; touch users get the selected fighter.
+  const [previewId, setPreviewId] = useState<FighterId | null>(null);
+  const dossier = FIGHTERS[previewId ?? chosen ?? playerId];
 
   return (
     <div className="screen select-screen">
@@ -50,6 +55,26 @@ export function FighterSelect({ step, playerId, cpuId, onChoosePlayer, onChooseC
         )}
       </header>
 
+      <section
+        className="fighter-lore"
+        aria-live="polite"
+        aria-atomic="true"
+        aria-label={`${dossier.name} dossier`}
+        style={{ ["--fighter-accent" as string]: dossier.colors.accent }}
+      >
+        <div className="fighter-lore-head">
+          <span className="fighter-lore-kicker">
+            <ScrollText size={12} />
+            Dossier
+          </span>
+          <span className="fighter-lore-name">{dossier.name}</span>
+          <span className="fighter-lore-epithet">{dossier.epithet}</span>
+          <span className="fighter-lore-style">{dossier.style}</span>
+        </div>
+        <p className="fighter-lore-bio">{dossier.bio}</p>
+        <p className="fighter-lore-text">{dossier.lore}</p>
+      </section>
+
       <div className="roster">
         {FIGHTER_LIST.map((def) => {
           const takenByOther = step === "cpu" && def.id === playerId;
@@ -61,7 +86,15 @@ export function FighterSelect({ step, playerId, cpuId, onChoosePlayer, onChooseC
               className={`roster-card${active ? " is-active" : ""}${takenByOther ? " is-taken" : ""}`}
               style={{ ["--fighter-accent" as string]: def.colors.accent }}
               disabled={takenByOther}
-              onClick={() => (step === "player" ? onChoosePlayer(def.id) : onChooseCpu(def.id))}
+              onMouseEnter={() => setPreviewId(def.id)}
+              onMouseLeave={() => setPreviewId(null)}
+              onFocus={() => setPreviewId(def.id)}
+              onBlur={() => setPreviewId(null)}
+              onClick={() => {
+                setPreviewId(null);
+                if (step === "player") onChoosePlayer(def.id);
+                else onChooseCpu(def.id);
+              }}
             >
               <span className="roster-glow" aria-hidden />
               <div className="roster-art">

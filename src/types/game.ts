@@ -69,7 +69,10 @@ export interface FighterDef {
   epithet: string;
   style: string;
   tagline: string;
+  /** One-line summary shown as the dossier lead. */
   bio: string;
+  /** Longer backstory shown on the fighter select screen. */
+  lore: string;
   archetype: "Nimble" | "Heavy" | "Brawler" | "Swordsman" | "Striker" | "Elastic" | "Ronin";
   colors: FighterColors;
   /** 1..10 presentation stats */
