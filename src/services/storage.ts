@@ -5,6 +5,7 @@ import type { Difficulty, MatchConfig, Settings } from "../types/game";
 const SETTINGS_KEY = "anime-clash.settings.v1";
 const RECORD_KEY = "anime-clash.record.v1";
 const LAST_KEY = "anime-clash.last-match.v1";
+const DAILY_KEY = "anime-clash.daily.v1";
 
 /** Settings used when no valid localStorage value exists. */
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,9 +39,7 @@ export const DEFAULT_RECORD: RecordData = {
 
 const FIGHTER_IDS: readonly string[] = Object.keys(FIGHTERS);
 const ARENA_IDS: readonly string[] = Object.keys(ARENAS);
-const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];
-
-function isObject(value: unknown): value is Record<string, unknown> {
+const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -162,4 +161,116 @@ export function loadLastMatch(): MatchConfig | null {
   return read<MatchConfig | null>(LAST_KEY, null, (value): value is MatchConfig | null =>
     value === null || isMatchConfig(value),
   );
+}
+
+/** Per-day counters backing the Daily Missions board. */
+export interface DailyStats {
+  /** Local calendar day as `YYYY-MM-DD`. */
+  date: string;
+  /** Matches finished today. */
+  matches: number;
+  /** Matches won today. */
+  wins: number;
+  /** Matches lost today. */
+  losses: number;
+  /** Wins without dropping a round. */
+  perfectWins: number;
+  /** Rounds won today. */
+  roundsWon: number;
+  /** Highest single-match combo today. */
+  bestCombo: number;
+  /** Wins keyed by fighter id. */
+  winsByFighter: Record<string, number>;
+  /** Wins keyed by difficulty. */
+  winsByDifficulty: Record<string, number>;
+  /** Wins keyed by arena id. */
+  winsByArena: Record<string, number>;
+}
+
+/**
+ * Local calendar day key, e.g. `2026-12-02`.
+ *
+ * Uses local time so the reset matches the player's midnight, not UTC.
+ *
+ * @param now - Clock to read; defaults to the current time
+ * @returns `YYYY-MM-DD` for the local day
+ */
+export function todayKey(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Zeroed daily counters.
+ *
+ * @param date - Day key to stamp; defaults to today
+ * @returns Fresh stats with empty win maps
+ */
+export function freshDailyStats(date: string = todayKey()): DailyStats {
+  return {
+    date,
+    matches: 0,
+    wins: 0,
+    losses: 0,
+    perfectWins: 0,
+    roundsWon: 0,
+    bestCombo: 0,
+    winsByFighter: {},
+    winsByDifficulty: {},
+    winsByArena: {},
+  };
+}
+
+function isShortKey(value: string): boolean {
+  return value.length > 0 && value.length <= 32;
+}
+
+function isCountMap(value: unknown): value is Record<string, number> {
+  if (!isObject(value)) return false;
+  return Object.entries(value).every(
+    ([key, count]) => isShortKey(key) && isCount(count),
+  );
+}
+
+function isDailyStats(value: unknown): value is DailyStats {
+  if (!isObject(value)) return false;
+  return (
+    typeof value.date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value.date) &&
+    isCount(value.matches) &&
+    isCount(value.wins) &&
+    isCount(value.losses) &&
+    isCount(value.perfectWins) &&
+    isCount(value.roundsWon) &&
+    isCount(value.bestCombo) &&
+    isCountMap(value.winsByFighter) &&
+    isCountMap(value.winsByDifficulty) &&
+    isCountMap(value.winsByArena)
+  );
+}
+
+/**
+ * Load today's counters, resetting when the stored day has rolled over.
+ *
+ * @returns Today's stats, persisted so the reset sticks
+ */
+export function loadDailyStats(): DailyStats {
+  const fallback = freshDailyStats();
+  const stored = read<DailyStats>(DAILY_KEY, fallback, isDailyStats);
+  if (stored.date !== fallback.date) {
+    write(DAILY_KEY, fallback);
+    return fallback;
+  }
+  return stored;
+}
+
+/**
+ * Persist today's counters.
+ *
+ * @param stats - Daily stats to save
+ */
+export function saveDailyStats(stats: DailyStats): void {
+  write(DAILY_KEY, stats);
 }

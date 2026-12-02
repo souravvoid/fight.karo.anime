@@ -1,14 +1,21 @@
-import { Play, BookOpen, Settings as SettingsIcon, Swords, Trophy } from "lucide-react";
-import type { RecordData } from "../services/storage";
+import { useMemo } from "react";
+import { BookOpen, Check, Play, Settings as SettingsIcon, Swords, Target, Trophy } from "lucide-react";
+import type { DailyStats, RecordData } from "../services/storage";
+import { dailyProgress, getDailyMissions, missionStates } from "../services/missions";
 
 interface Props {
   onPlay: () => void;
   onHowTo: () => void;
   onSettings: () => void;
   record: RecordData;
+  daily: DailyStats;
 }
 
-export function TitleScreen({ onPlay, onHowTo, onSettings, record }: Props) {
+export function TitleScreen({ onPlay, onHowTo, onSettings, record, daily }: Props) {
+  const missions = useMemo(() => getDailyMissions(daily.date), [daily.date]);
+  const states = useMemo(() => missionStates(missions, daily), [missions, daily]);
+  const progress = useMemo(() => dailyProgress(states), [states]);
+
   return (
     <div className="screen title-screen">
       <div className="bg-speedlines" aria-hidden />
@@ -71,6 +78,58 @@ export function TitleScreen({ onPlay, onHowTo, onSettings, record }: Props) {
             <span className="record-label">BEST COMBO</span>
           </div>
         </div>
+
+        <section
+          className={`daily-missions${progress.done === progress.total ? " is-complete" : ""}`}
+          aria-labelledby="daily-missions-title"
+        >
+          <div className="daily-head">
+            <h2 className="daily-title" id="daily-missions-title">
+              <Target size={14} strokeWidth={2.6} />
+              Daily missions
+            </h2>
+            <span className="daily-count">
+              {progress.done}/{progress.total} complete
+            </span>
+          </div>
+
+          <div
+            className="daily-track"
+            role="progressbar"
+            aria-label="Daily mission progress"
+            aria-valuemin={0}
+            aria-valuemax={progress.total}
+            aria-valuenow={progress.done}
+            aria-valuetext={`${progress.done} of ${progress.total} missions complete`}
+          >
+            <span className="daily-track-fill" style={{ width: `${progress.percent}%` }} />
+          </div>
+
+          <ul className="daily-list">
+            {states.map((mission) => (
+              <li key={mission.id} className={`daily-item${mission.done ? " is-done" : ""}`}>
+                <span className="daily-mark" aria-hidden>
+                  {mission.done && <Check size={12} strokeWidth={3.2} />}
+                </span>
+                <span className="daily-copy">
+                  <span className="daily-label">
+                    {mission.title}
+                    {mission.done && <span className="sr-only"> — complete</span>}
+                  </span>
+                  <span className="daily-meter" aria-hidden>
+                    <span
+                      className="daily-meter-fill"
+                      style={{ width: `${Math.round((mission.value / mission.target) * 100)}%` }}
+                    />
+                  </span>
+                </span>
+                <span className="daily-value">
+                  {mission.value}/{mission.target}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
       <footer className="title-footer">

@@ -29,6 +29,7 @@ export function ResultScreen({ result, onRematch, onChange, onMenu }: Props) {
 
         <div className="result-heroes">
           <div className={`result-hero${won ? " is-champion" : ""}`}>
+            {won && <span className="champion-aura" aria-hidden />}
             <FighterPortrait def={player} size={104} />
             <span className="result-hero-name">{player.name}</span>
             <span className="result-hero-role">YOU</span>

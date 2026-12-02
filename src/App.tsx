@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ArenaId, Difficulty, FighterId, MatchConfig, MatchResult, Settings } from "./types/game";
-import { loadLastMatch, loadRecord, loadSettings, saveLastMatch, saveRecord, saveSettings, DEFAULT_RECORD } from "./services/storage";
-import type { RecordData } from "./services/storage";
+import { loadLastMatch, loadRecord, loadSettings, saveLastMatch, saveRecord, saveSettings, DEFAULT_RECORD, loadDailyStats, saveDailyStats } from "./services/storage";
+import type { DailyStats, RecordData } from "./services/storage";
+import { applyMatchToDaily } from "./services/missions";
 import { audio } from "./services/audio";
 import { FIGHTER_IDS, FIGHTERS } from "./data/fighters";
 import { TitleScreen } from "./components/TitleScreen";
@@ -39,6 +40,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("title");
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [record, setRecord] = useState<RecordData>(() => loadRecord());
+  const [daily, setDaily] = useState<DailyStats>(() => loadDailyStats());
   const [config, setConfig] = useState<MatchConfig>(initialConfig);
   const [selectStep, setSelectStep] = useState<"player" | "cpu">("player");
   const [result, setResult] = useState<MatchResult | null>(null);
@@ -89,8 +91,19 @@ export default function App() {
       saveRecord(updated);
       return updated;
     });
+    setDaily((prev) => {
+      const updated = applyMatchToDaily(prev, next);
+      saveDailyStats(updated);
+      return updated;
+    });
     setScreen("result");
   }, []);
+
+  // Rewinding to the title is also the daily reset point: loadDailyStats rolls
+  // the board over when the local date changed while the tab stayed open.
+  useEffect(() => {
+    if (screen === "title") setDaily(loadDailyStats());
+  }, [screen]);
 
   const startMatch = () => {
     saveLastMatch(config);
@@ -132,6 +145,7 @@ export default function App() {
         {screen === "title" && (
           <TitleScreen
             record={record}
+            daily={daily}
             onPlay={() => {
               click();
               setScreen("mode");
